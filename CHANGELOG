@@ -1,5 +1,19 @@
 # webaccount/CHANGELOG
 
+## 20261212
+
+0.11.0: + webaccount-diagnostics, which outlines elements and affords an ability to watch elements on a page.
+
+1. + WebAccount::Diagnostics#page_outline(): The page's path, and its inputs, buttons, displayed alerts and iframes. Each input's type, name, id and autocomplete are given, never its value, and each iframe's host alone.
+2. + WebAccount::Diagnostics#watch_elements(): Looks at the elements named every interval for the seconds given, yielding the seconds elapsed, the name and the state of each, first and then whenever it changes, and returns the last states. A state is whether the element is present, displayed and enabled, with its class and aria-disabled; or that it went stale.
+3. ~ lib/webaccount.rb: + require_relative './WebAccount/Diagnostics'. The module is defined, and included into nothing.
+4. + lib/webaccount-diagnostics.rb: Requires webaccount and includes WebAccount::Diagnostics into Selenium::WebDriver::Driver.
+5. + test/WebAccount/Diagnostics_test.rb: Each part of the outline is tested, a field's value never being read; and so are the changes watch_elements yields, the last states, a missing or stale element and the interval.
+6. + test/webaccount-diagnostics_test.rb: Requiring webaccount alone defines WebAccount::Diagnostics and leaves the driver without it; requiring webaccount-diagnostics gives the driver both methods.
+7. ~ README.md: + Diagnosing a page.
+8. ~ VERSION: /0.10.0/0.11.0/
+
+
 ## 20261116
 
 0.10.0: WebAccount's PAGE_SELECTORS holds the defaults; login and logout name every missing value at once; and logged_out_xpath is gone.

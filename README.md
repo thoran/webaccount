@@ -277,6 +277,44 @@ These are private, for use in a sub-class:
 | `validate_args(args)` | Raises `ArgumentError` naming every key of `args` whose value is nil, as `username, password are missing.` |
 | `set_value(element, value)` | Sets the value by JavaScript, so that a date picker or the like doesn't open, and then dispatches a bubbling change event. |
 
+### Diagnosing a page
+
+`page_outline` and `watch_elements` are for finding out what a page has, such as after a site changes its login page. They're in `WebAccount::Diagnostics`, which `require 'webaccount'` doesn't add to the driver. `require 'webaccount-diagnostics'` requires WebAccount and adds them to every driver:
+```ruby
+  require 'webaccount-diagnostics'
+```
+
+Or, to add them to one driver alone:
+```ruby
+  require 'webaccount'
+
+  my_account.driver.extend(WebAccount::Diagnostics)
+```
+
+`page_outline` describes the page showing: its path, and its inputs, buttons, displayed alerts and iframes. It gives each input's type, name, id and autocomplete, never what's in it, and each iframe's host alone.
+```ruby
+  require 'webaccount-diagnostics'
+
+  my_account = MyAccount.new(username: username, password: password)
+  my_account.driver.get('https://mysite.com/login')
+  my_account.driver.page_outline
+  # => {
+  #   path: '/login',
+  #   inputs: [{type: 'email', name: 'email', id: nil, autocomplete: 'username', displayed: true, enabled: true}, ...],
+  #   buttons: [{type: 'submit', text: 'Log in', displayed: true, enabled: false}],
+  #   alerts: [],
+  #   iframes: ['www.google.com']
+  # }
+```
+
+`watch_elements` looks at the elements named, each by a selector, every `interval` (0.1 s by default) for the seconds given. It yields the seconds elapsed, the name and the element's state, first for each element and then each time that changes, and returns the last states. A state says whether the element is present, displayed and enabled, and gives its class and aria-disabled; or says that it went stale while being looked at.
+```ruby
+  selectors = {submit: {css: 'button[type="submit"]'}, form: {css: 'form'}}
+  my_account.driver.watch_elements(selectors, seconds: 8) do |elapsed, name, state|
+    puts "#{elapsed.round(2)} #{name}: #{state}"
+  end
+```
+
 ## Contributing
 
 1. Fork it: https://github.com/thoran/webaccount/fork

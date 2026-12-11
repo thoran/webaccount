@@ -3,6 +3,7 @@
 
 require 'selenium-webdriver'
 require_relative './Thoran/Selenium'
+require_relative './WebAccount/Diagnostics'
 require_relative './WebAccount/VERSION'
 
 class WebAccount
