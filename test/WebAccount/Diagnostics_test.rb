@@ -53,7 +53,7 @@ end
 describe "WebAccount::Diagnostics#page_outline" do
   let(:email){OutlinedElement.new(type: 'email', name: 'email', id: 'login-email', autocomplete: 'username', value: 'investor@example.com')}
   let(:password){OutlinedElement.new(type: 'password', name: 'password', autocomplete: 'current-password', enabled: false, value: 'secret')}
-  let(:submit){OutlinedElement.new(tag_name: 'button', type: 'submit', text: " Log in \n", enabled: false)}
+  let(:submit){OutlinedElement.new(tag_name: 'button', type: 'submit', id: 'sign-in', class: 'btn primary', text: " Log in \n", enabled: false)}
   let(:shown_error){OutlinedElement.new(tag_name: 'mat-error', text: ' Invalid email or password. ')}
   let(:hidden_error){OutlinedElement.new(tag_name: 'div', text: '', displayed: false)}
   let(:recaptcha){OutlinedElement.new(tag_name: 'iframe', src: 'https://www.google.com/recaptcha/api2/anchor?k=site-key')}
@@ -83,7 +83,7 @@ describe "WebAccount::Diagnostics#page_outline" do
   end
 
   it "describes each button, with its text stripped" do
-    _(driver.page_outline[:buttons]).must_equal([{type: 'submit', text: 'Log in', displayed: true, enabled: false}])
+    _(driver.page_outline[:buttons]).must_equal([{type: 'submit', name: nil, id: 'sign-in', class: 'btn primary', text: 'Log in', displayed: true, enabled: false}])
   end
 
   it "gives the displayed alerts alone" do
@@ -92,6 +92,87 @@ describe "WebAccount::Diagnostics#page_outline" do
 
   it "gives each iframe's host alone, and nil for one without a source" do
     _(driver.page_outline[:iframes]).must_equal(['www.google.com', nil])
+  end
+end
+
+describe "WebAccount::Diagnostics#login_page_selectors" do
+  def input(**attributes)
+    OutlinedElement.new(**attributes)
+  end
+
+  def button(text: 'Log in', **attributes)
+    OutlinedElement.new(tag_name: 'button', type: 'submit', text: text, **attributes)
+  end
+
+  def selectors_for(inputs:, buttons: [], url: 'https://example.com/login?next=%2Faccount#form')
+    PageOutlineDummy.new(current_url: url, elements: {'input' => inputs, 'button' => buttons}).login_page_selectors
+  end
+
+  it "gives the page's URL without its query or fragment" do
+    selectors = selectors_for(inputs: [input(type: 'email', id: 'email'), input(type: 'password', id: 'password')], buttons: [button(id: 'sign-in')])
+    _(selectors[:login_page_url]).must_equal('https://example.com/login')
+  end
+
+  it "gives each of the three by id where each has one" do
+    selectors = selectors_for(inputs: [input(type: 'email', id: 'email'), input(type: 'password', id: 'password')], buttons: [button(id: 'sign-in')])
+    _(selectors).must_equal({
+      login_page_url: 'https://example.com/login',
+      login_page_username_field_selector: {id: 'email'},
+      login_page_password_field_selector: {id: 'password'},
+      login_page_submit_button_selector: {id: 'sign-in'}
+    })
+  end
+
+  it "falls back to the name, then autocomplete, then type, then a button's text" do
+    selectors = selectors_for(
+      inputs: [input(type: 'email', name: 'login[email]'), input(type: 'password', autocomplete: 'current-password'), input(type: 'password', autocomplete: 'new-password', displayed: false)],
+      buttons: [button(text: 'Sign in'), button(type: 'button', text: 'Show password')]
+    )
+    _(selectors[:login_page_username_field_selector]).must_equal({name: 'login[email]'})
+    _(selectors[:login_page_password_field_selector]).must_equal({css: 'input[autocomplete="current-password"]'})
+    _(selectors[:login_page_submit_button_selector]).must_equal({css: 'button[type="submit"]'})
+  end
+
+  it "uses a button's text where its type is shared" do
+    selectors = selectors_for(inputs: [input(type: 'password', id: 'password')], buttons: [button(text: 'Log in'), button(text: 'Create an account', displayed: false)])
+    _(selectors[:login_page_submit_button_selector]).must_equal({xpath: '//button[normalize-space()="Log in"]'})
+  end
+
+  it "takes an autocomplete of username or email first, then an email input, then a text input named for a user" do
+    _(selectors_for(inputs: [input(type: 'text', id: 'search'), input(type: 'text', id: 'who', autocomplete: 'section-login username')])[:login_page_username_field_selector]).must_equal({id: 'who'})
+    _(selectors_for(inputs: [input(type: 'text', id: 'search'), input(type: 'email', id: 'address')])[:login_page_username_field_selector]).must_equal({id: 'address'})
+    _(selectors_for(inputs: [input(type: 'text', id: 'search'), input(type: 'text', name: 'user_login')])[:login_page_username_field_selector]).must_equal({name: 'user_login'})
+  end
+
+  it "prefers the current password, and a submit button saying log in or sign in" do
+    selectors = selectors_for(
+      inputs: [input(type: 'password', id: 'new', autocomplete: 'new-password'), input(type: 'password', id: 'current', autocomplete: 'current-password')],
+      buttons: [button(id: 'register', text: 'Register'), button(id: 'login', text: 'Log In')]
+    )
+    _(selectors[:login_page_password_field_selector]).must_equal({id: 'current'})
+    _(selectors[:login_page_submit_button_selector]).must_equal({id: 'login'})
+  end
+
+  it "ignores fields which aren't displayed, but counts them against a selector's being unique" do
+    selectors = selectors_for(inputs: [input(type: 'email', name: 'email', displayed: false), input(type: 'email', name: 'email', id: '', autocomplete: 'email')])
+    _(selectors[:login_page_username_field_selector]).must_equal({css: 'input[autocomplete="email"]'})
+  end
+
+  it "gives nil where the page has none" do
+    selectors = selectors_for(inputs: [input(type: 'email', id: 'email')])
+    _(selectors[:login_page_password_field_selector]).must_be_nil
+    _(selectors[:login_page_submit_button_selector]).must_be_nil
+  end
+
+  it "gives the candidates' outlines where several are equally likely" do
+    selectors = selectors_for(inputs: [input(type: 'password', id: 'first'), input(type: 'password', id: 'second')])
+    _(selectors[:login_page_password_field_selector].map{|field| field[:id]}).must_equal(['first', 'second'])
+    _(selectors[:login_page_password_field_selector].first[:tag]).must_equal('input')
+  end
+
+  it "gives the candidate's outline where nothing picks it out alone" do
+    selectors = selectors_for(inputs: [input(type: 'password'), input(type: 'password', displayed: false)])
+    _(selectors[:login_page_password_field_selector]).must_equal([{type: 'password', name: nil, id: nil, autocomplete: nil, displayed: true, enabled: true, tag: 'input'}])
   end
 end
 

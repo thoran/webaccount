@@ -279,7 +279,7 @@ These are private, for use in a sub-class:
 
 ### Diagnosing a page
 
-`page_outline` and `watch_elements` are for finding out what a page has, such as after a site changes its login page. They're in `WebAccount::Diagnostics`, which `require 'webaccount'` doesn't add to the driver. `require 'webaccount-diagnostics'` requires WebAccount and adds them to every driver:
+`page_outline`, `login_page_selectors` and `watch_elements` are for finding out what a page has, such as after a site changes its login page. They're in `WebAccount::Diagnostics`, which `require 'webaccount'` doesn't add to the driver. `require 'webaccount-diagnostics'` requires WebAccount and adds them to every driver:
 ```ruby
   require 'webaccount-diagnostics'
 ```
@@ -291,7 +291,7 @@ Or, to add them to one driver alone:
   my_account.driver.extend(WebAccount::Diagnostics)
 ```
 
-`page_outline` describes the page showing: its path, and its inputs, buttons, displayed alerts and iframes. It gives each input's type, name, id and autocomplete, never what's in it, and each iframe's host alone.
+`page_outline` describes the page showing: its path, and its inputs, buttons, displayed alerts and iframes. It gives each input's type, name, id and autocomplete, never what's in it; each button's type, name, id, class and text; and each iframe's host alone.
 ```ruby
   require 'webaccount-diagnostics'
 
@@ -301,11 +301,31 @@ Or, to add them to one driver alone:
   # => {
   #   path: '/login',
   #   inputs: [{type: 'email', name: 'email', id: nil, autocomplete: 'username', displayed: true, enabled: true}, ...],
-  #   buttons: [{type: 'submit', text: 'Log in', displayed: true, enabled: false}],
+  #   buttons: [{type: 'submit', name: nil, id: 'sign-in', class: 'btn', text: 'Log in', displayed: true, enabled: false}],
   #   alerts: [],
   #   iframes: ['www.google.com']
   # }
 ```
+
+`login_page_selectors`, on a login page, gives the values of a sub-class's `PAGE_SELECTORS` which the page can show: its URL, without the query or fragment, and the selectors of the username and password fields and the submit button.
+```ruby
+  my_account.driver.get('https://mysite.com/login')
+  my_account.driver.login_page_selectors
+  # => {
+  #   login_page_url: 'https://mysite.com/login',
+  #   login_page_username_field_selector: {name: 'email'},
+  #   login_page_password_field_selector: {css: 'input[autocomplete="current-password"]'},
+  #   login_page_submit_button_selector: {id: 'sign-in'}
+  # }
+```
+
+Each field is looked for among those displayed:
+
+1. the username field: one whose autocomplete is username or email, else an email input, else a text input whose name or id has user, email or login in it;
+2. the password field: a password input, preferring one whose autocomplete is current-password;
+3. the submit button: a button or input of type submit, preferring one which says log in or sign in.
+
+Its selector is the first which picks it out alone among the inputs and buttons, displayed or not: by id, then name, then autocomplete, then type, then a button's text. A value is nil where the page has none. Where several are as likely, or nothing picks out the one, the value is the candidates' outlines, each with its tag, to choose from.
 
 `watch_elements` looks at the elements named, each by a selector, every `interval` (0.1 s by default) for the seconds given. It yields the seconds elapsed, the name and the element's state, first for each element and then each time that changes, and returns the last states. A state says whether the element is present, displayed and enabled, and gives its class and aria-disabled; or says that it went stale while being looked at.
 ```ruby
