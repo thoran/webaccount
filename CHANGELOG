@@ -2,6 +2,15 @@
 
 ## 20261212
 
+0.12.0: + WebAccount::Diagnostics#login_page_selectors, which finds a login page's URL and the selectors of its fields and submit button.
+
+1. + WebAccount::Diagnostics#login_page_selectors(): The page's URL without its query or fragment, and a selector each for the username field, the password field and the submit button, under their PAGE_SELECTORS keys. Each is nil where the page has none, and the candidates' outlines where several are as likely or none is picked out alone.
+2. + WebAccount::Diagnostics::USERNAME_PATTERN, ::LOGIN_TEXT_PATTERN
+3. ~ WebAccount::Diagnostics#page_outline(): Each button's name, id and class are given too.
+4. ~ test/WebAccount/Diagnostics_test.rb: + tests for login_page_selectors, and for buttons' name, id and class.
+5. ~ README.md: + login_page_selectors, under Diagnosing a page. Buttons are outlined with their name, id and class.
+6. ~ VERSION: /0.11.0/0.12.0/
+
 0.11.0: + webaccount-diagnostics, which outlines elements and affords an ability to watch elements on a page.
 
 1. + WebAccount::Diagnostics#page_outline(): The page's path, and its inputs, buttons, displayed alerts and iframes. Each input's type, name, id and autocomplete are given, never its value, and each iframe's host alone.
