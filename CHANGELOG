@@ -2,6 +2,21 @@
 
 ## 20261213
 
+0.13.0: login waits up to settle_timeout for the page to settle before submitting, asking the framework on the page, Angular to begin with, or else waiting for the page to stop changing.
+
+1. + WebAccount::Framework::Angular: .present? where the page has Angular's testabilities, and .settled? where every one is stable.
+2. + WebAccount::Framework::DOM: #present? of any page, and #settled? where nothing on the page has changed for #quiet_period, half a second by default.
+3. + WebAccount::FRAMEWORKS
+4. ~ WebAccount#initialize: + frameworks:, defaulting to FRAMEWORKS, + fallback:, defaulting to a DOM, + settle_timeout:, defaulting to 2 seconds.
+5. + WebAccount#frameworks, #frameworks=, #fallback, #fallback=, #settle_timeout, #settle_timeout=
+6. + WebAccount#wait_until_settled: Waits for the document to have loaded, then for the first framework on the page, or else the fallback, to have settled, all within the one timeout. Where the timeout passes first it warns and gives false rather than raising. A JavaScript error while waiting counts as not yet settled.
+7. + WebAccount#settle_wait, #document_loaded?, #settling_check, #monotonic_now
+8. ~ WebAccount#login: Waits until settled between entering the password and submitting it, unless settle_timeout is 0.
+9. + test/WebAccount/Framework/Angular_test.rb, test/WebAccount/Framework/DOM_test.rb
+10. ~ test/webaccount_test.rb: + tests for frameworks, fallback, settle_timeout, wait_until_settled, and the wait in login.
+11. ~ README.md: + Waiting for the page to settle. Timeouts points to settle_timeout.
+12. ~ VERSION: /0.12.1/0.13.0/
+
 0.12.1: WebAccount::Diagnostics#page_outline gives toasts among the alerts.
 
 1. ~ WebAccount::Diagnostics::ALERT_SELECTOR: + [class*="toast"]. A login's error shown as a toast was missed.

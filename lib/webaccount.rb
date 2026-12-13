@@ -4,6 +4,8 @@
 require 'selenium-webdriver'
 require_relative './Thoran/Selenium'
 require_relative './WebAccount/Diagnostics'
+require_relative './WebAccount/Framework/Angular'
+require_relative './WebAccount/Framework/DOM'
 require_relative './WebAccount/VERSION'
 
 class WebAccount
@@ -15,8 +17,13 @@ class WebAccount
     logout_button_selector: {xpath: '//input[@type="submit" and @value="Logout"]'},
   }
 
+  FRAMEWORKS = [Framework::Angular]
+
   attr_accessor :username
   attr_accessor :password
+  attr_accessor :frameworks
+  attr_accessor :fallback
+  attr_accessor :settle_timeout
   attr_reader :download_directory
 
   def initialize(
@@ -28,7 +35,8 @@ class WebAccount
     login_page_username_field_selector: nil, login_page_password_field_selector: nil,
     login_page_submit_button_selector: nil,
     logout_button_selector: nil,
-    logged_out_selector: nil
+    logged_out_selector: nil,
+    frameworks: FRAMEWORKS, fallback: Framework::DOM.new, settle_timeout: 2
   )
     @username, @password = username, password
     @browser, @driver_options = browser, driver_options
@@ -40,6 +48,7 @@ class WebAccount
     @login_page_submit_button_selector = login_page_submit_button_selector
     @logout_button_selector = logout_button_selector
     @logged_out_selector = logged_out_selector
+    @frameworks, @fallback, @settle_timeout = frameworks, fallback, settle_timeout
   end
 
   def login(username: nil, password: nil)
@@ -51,6 +60,7 @@ class WebAccount
       get_login_page
       enter_username(username)
       enter_password(password)
+      wait_until_settled if settle_timeout.positive?
       login_page_submit_button.click
     end
     @logged_in = driver_wait.until do
@@ -80,6 +90,18 @@ class WebAccount
     @driver ||= Selenium::WebDriver.for(browser, options: driver_options).tap do |driver|
       driver.manage.window.resize_to(*@window_size) if @window_size
     end
+  end
+
+  # Gives up after the timeout rather than raising, since a page which keeps polling may never settle.
+  def wait_until_settled(timeout: settle_timeout)
+    deadline = monotonic_now + timeout
+    settle_wait(deadline).until{document_loaded?}
+    check = settling_check
+    settle_wait(deadline).until{check.settled?(driver)} if check
+    true
+  rescue Selenium::WebDriver::Error::TimeoutError
+    warn "The page didn't settle within #{timeout}s."
+    false
   end
 
   # predicate methods
@@ -227,6 +249,25 @@ class WebAccount
 
   def download_wait
     @download_wait ||= Selenium::WebDriver::Wait.new(timeout: default_download_timeout)
+  end
+
+  # A JavaScript error, as where the page changes under a check, counts as not yet settled rather than ending the login.
+  def settle_wait(deadline)
+    Selenium::WebDriver::Wait.new(timeout: [deadline - monotonic_now, 0].max, interval: 0.1, ignore: Selenium::WebDriver::Error::JavascriptError)
+  end
+
+  def document_loaded?
+    driver.execute_script('return document.readyState;') == 'complete'
+  end
+
+  def settling_check
+    frameworks.find{|framework| framework.present?(driver)} || fallback
+  rescue Selenium::WebDriver::Error::JavascriptError
+    fallback
+  end
+
+  def monotonic_now
+    Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end
 
   def find(selector)

@@ -180,6 +180,8 @@ There are three, each overridable in a sub-class:
 | `default_wait_timeout` | 30s | Navigation: a submit, the authentication behind it, and the redirect. |
 | `default_download_timeout` | 120s | A download to finish, which takes as long as the file is large. |
 
+How long `login` waits for the page to settle is `settle_timeout`, a keyword, under Waiting for the page to settle.
+
 ```ruby
   class SlowAccount < WebAccount
     private
@@ -200,6 +202,31 @@ There are three, each overridable in a sub-class:
   my_account.login
   my_account.logout
   my_account.shutdown # If necessary it logs out, and then, even if logging out fails, kills the selenium session.
+```
+
+### Waiting for the page to settle
+
+`login` waits, between entering the password and submitting it, for the page to settle. First the document has to have loaded. Then the first framework in `frameworks` which is on the page has to say it has nothing left to do, or, where none is, `fallback` has to. It waits up to `settle_timeout`, 2 seconds by default, for both together, and submits whether or not the page has settled by then, since a page which keeps polling may never settle, warning where it hasn't.
+
+`frameworks` defaults to `WebAccount::FRAMEWORKS`, every framework WebAccount knows of, which is `WebAccount::Framework::Angular`. Angular is on a page where it offers its testabilities, as an app bootstrapped from a module does, and a standalone one does with `provideProtractorTestingSupport()`.
+
+`fallback` defaults to a `WebAccount::Framework::DOM`, which is on every page, and has settled once nothing on the page has changed for its `quiet_period`, half a second by default. It watches for changes from when it's first asked, so it waits at least the quiet period.
+```ruby
+  MyAccount.new(username: username, password: password, settle_timeout: 5)
+  MyAccount.new(username: username, password: password, fallback: WebAccount::Framework::DOM.new(quiet_period: 1))
+  MyAccount.new(username: username, password: password, frameworks: [], fallback: nil) # Waits for the document alone.
+  MyAccount.new(username: username, password: password, settle_timeout: 0) # Doesn't wait.
+```
+A framework is any object answering `present?(driver)` and `settled?(driver)`, so one WebAccount doesn't have can be given alongside, or as the fallback:
+```ruby
+  MyAccount.new(username: username, password: password, frameworks: WebAccount::FRAMEWORKS + [MyFramework])
+```
+A JavaScript error while waiting, as where the page changes under a check, counts as not yet settled.
+
+`wait_until_settled` waits the same way anywhere else, such as after a click which redraws the page, and says whether the page settled:
+```ruby
+  my_account.wait_until_settled # => true
+  my_account.wait_until_settled(timeout: 10)
 ```
 
 ### Driving the browser once logged in
