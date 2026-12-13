@@ -1,5 +1,15 @@
 # webaccount/CHANGELOG
 
+## 20261213
+
+0.12.1: WebAccount::Diagnostics#page_outline gives toasts among the alerts.
+
+1. ~ WebAccount::Diagnostics::ALERT_SELECTOR: + [class*="toast"]. A login's error shown as a toast was missed.
+2. ~ test/WebAccount/Diagnostics_test.rb: + a test of what's taken to be an alert.
+3. ~ README.md: Says what's taken to be an alert.
+4. ~ VERSION: /0.12.0/0.12.1/
+
+
 ## 20261212
 
 0.12.0: + WebAccount::Diagnostics#login_page_selectors, which finds a login page's URL and the selectors of its fields and submit button.

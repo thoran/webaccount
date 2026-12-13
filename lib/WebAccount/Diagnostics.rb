@@ -5,7 +5,7 @@ require 'uri'
 
 class WebAccount
   module Diagnostics
-    ALERT_SELECTOR = '[role="alert"], [class*="error"]'
+    ALERT_SELECTOR = '[role="alert"], [class*="error"], [class*="toast"]'
     USERNAME_PATTERN = /user|email|login/i
     LOGIN_TEXT_PATTERN = /log\s*in|sign\s*in/i
 

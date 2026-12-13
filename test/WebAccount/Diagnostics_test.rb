@@ -90,6 +90,10 @@ describe "WebAccount::Diagnostics#page_outline" do
     _(driver.page_outline[:alerts]).must_equal([{tag: 'mat-error', text: 'Invalid email or password.'}])
   end
 
+  it "takes alerts to be elements with the alert role, or a class naming an error or a toast" do
+    _(WebAccount::Diagnostics::ALERT_SELECTOR.split(', ')).must_equal(['[role="alert"]', '[class*="error"]', '[class*="toast"]'])
+  end
+
   it "gives each iframe's host alone, and nil for one without a source" do
     _(driver.page_outline[:iframes]).must_equal(['www.google.com', nil])
   end

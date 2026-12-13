@@ -291,7 +291,7 @@ Or, to add them to one driver alone:
   my_account.driver.extend(WebAccount::Diagnostics)
 ```
 
-`page_outline` describes the page showing: its path, and its inputs, buttons, displayed alerts and iframes. It gives each input's type, name, id and autocomplete, never what's in it; each button's type, name, id, class and text; and each iframe's host alone.
+`page_outline` describes the page showing: its path, and its inputs, buttons, displayed alerts and iframes. It gives each input's type, name, id and autocomplete, never what's in it; each button's type, name, id, class and text; and each iframe's host alone. An alert is an element with the alert role, or whose class names an error or a toast.
 ```ruby
   require 'webaccount-diagnostics'
 
