@@ -2,6 +2,12 @@
 
 ## 20261213
 
+0.13.1: ~ CHANGELOG: + entries for 0.0.0 to 0.2.5, and 0.3.1's items.
+
+1. ~ CHANGELOG: + entries for 0.0.0 to 0.2.5, which had none.
+2. ~ CHANGELOG: + 0.3.1's items.
+3. ~ VERSION: /0.13.0/0.13.1/
+
 0.13.0: login waits up to settle_timeout for the page to settle before submitting, asking the framework on the page, Angular to begin with, or else waiting for the page to stop changing.
 
 1. + WebAccount::Framework::Angular: .present? where the page has Angular's testabilities, and .settled? where every one is stable.
@@ -243,6 +249,9 @@ iv. Thoran::Selenium::WebDriver::Driver::ElementPresentQ#element_present?() rest
 
 0.3.1: ./lib/README.md --> ./README.md
 
+1. /lib/README.md/README.md/
+2. ~ WebAccount::VERSION: /0.3.0/0.3.1/
+
 
 ## 20240407
 
@@ -261,3 +270,109 @@ iv. Thoran::Selenium::WebDriver::Driver::ElementPresentQ#element_present?() rest
 12. ~ webaccount.gemspec: Change the date, fix the summary, and the description.
 13. + CHANGELOG.txt
 14. + README.md
+
+
+## 20200419
+
+0.2.5: + lib/Array; + lib/String; ~ .gitignore (.DS_Store); and ^Thoran/Selenium (~ setup(): /include/extend/, ::Selenium; ~ attempt(): ::Selenium)
+
+1. + Thoran::String#to_const, and Thoran::Array#all_but_first and #firstX, which it requires: Thoran::Selenium::WebDriver::Setup requires to_const, which the gem lacked.
+2. ~ Thoran::Selenium::WebDriver::Setup: Extended into Selenium::WebDriver rather than included, and refers to ::Selenium.
+3. ~ Thoran::Selenium::WebDriver::Driver::Attempt#attempt: Refers to ::Selenium's errors.
+4. ~ .gitignore: + .DS_Store
+5. - lib/.DS_Store, lib/Thoran/.DS_Store, lib/Thoran/Selenium/WebDriver/.DS_Store
+6. ~ WebAccount::VERSION: /0.2.4/0.2.5/
+
+0.2.4: The selenium-webdriver gem was listed incorrectly as a development dependency.
+
+1. ~ webaccount.gemspec: selenium-webdriver is a runtime dependency.
+2. ~ WebAccount::VERSION: /0.2.3/0.2.4/
+
+0.2.3: + webaccount.gemspec
+
+1. + webaccount.gemspec
+2. + Gemfile
+3. + WebAccount::VERSION
+4. + lib/web_account.rb: So as require 'web_account' loads WebAccount too.
+5. ~ lib/WebAccount.rb: - the header's date, version, description and changes.
+6. ~ .gitignore: + *.gem
+
+0.2.2: + Thoran::Selenium::WebDriver::Setup.setup.
+
+1. + Thoran::Selenium::WebDriver::Setup
+2. ~ Thoran::Selenium: Requires Setup and ElementsPresentQ too.
+3. ~ WebAccount#driver: Starts the browser with Selenium::WebDriver.setup.
+
+
+## 20200418
+
+0.2.1: + require 'Thoran/Selenium' instead of requiring each method individually.
+
+1. + Thoran::Selenium
+2. ~ lib/WebAccount.rb: Requires Thoran::Selenium rather than each extension.
+
+
+## 20200417
+
+0.2.0: + Thoran namespace.
+
+1. /lib/Selenium/lib/Thoran/Selenium/
+2. ~ lib/WebAccount.rb: Requires the extensions from Thoran/Selenium.
+3. + lib/.DS_Store, lib/Thoran/.DS_Store
+
+0.1.1: /BridgeMonkeyPatch/Bridge/ namespace change, and ElementTests is split into ElementPresentQ and ElementsPresentQ.
+
+1. /Remote/W3C/BridgeMonkeyPatch/Remote/W3C/Bridge/
+2. /SearchContext/ElementTests/element_presentQ.rb/SearchContext/ElementPresentQ/element_presentQ.rb/
+3. /SearchContext/ElementTests/elements_presentQ.rb/SearchContext/ElementsPresentQ/elements_presentQ.rb/
+4. - Selenium::WebDriver::SearchContext::ElementTests
+5. ~ lib/WebAccount.rb: Requires element_presentQ itself. + Changes in the header.
+6. + lib/Selenium/WebDriver/SearchContext/.DS_Store
+
+
+## 20200408, 09, 10, 11, 12
+
+0.1.0: login retries through driver.attempt, and logged_out? looks for logged_out_xpath.
+
+1. + Selenium::WebDriver::Attempt#attempt
+2. + Selenium::WebDriver::Remote::W3C::BridgeMonkeyPatch::ConvertLocators: So as element_present? finds by :id under the W3C protocol.
+3. ~ Selenium::WebDriver::SearchContext::ElementTests: element_present? and elements_present? are in files of their own.
+4. ~ WebAccount#login: Retries through driver.attempt, in place of its own loop, which quit the browser and exited after three tries.
+5. ~ WebAccount#logged_out?: Looks for @logged_out_xpath, rather than a fixed Log in button.
+
+
+## 20171223
+
+0.0.4: login knows it's logged in by the logout button.
+
+1. ~ WebAccount#login: Waits for the element whose id is @logout_button_id. @logged_out_button_id was never set.
+
+
+## 20171021
+
+0.0.3: ~ WebAccount#login: Waits for @logged_out_button_id rather than @logged_out_xpath.
+
+1. ~ WebAccount#login: Looks for an element whose id is @logged_out_button_id, rather than @logged_out_xpath taken as an id.
+
+
+## 20170924
+
+0.0.2: WebAccount#login's username: and password: are optional.
+
+1. ~ WebAccount#login: username: and password: default to nil, falling back on the account's.
+
+
+## 20170710
+
+0.0.1: WebAccount.new's keywords are optional, and lib/WebAccount.rb loads.
+
+1. ~ WebAccount#initialize: Each keyword defaults to nil.
+2. ~ WebAccount#login: - a stray ] in each of two lines, which stopped the file loading.
+
+
+## 20170514
+
+0.0.0: + WebAccount, an abstract superclass for logging into and out of a web account with Selenium.
+
+1. + WebAccount: initialize, login, logout, shutdown, logged_in? and logged_out?, finding the login page's fields by id.
+2. + Selenium::WebDriver::SearchContext::ElementTests: element_present? and elements_present?.
