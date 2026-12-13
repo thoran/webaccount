@@ -237,6 +237,187 @@ describe WebAccount do
       error = _{account_without_browser(login_page_url: 'https://given.example/login', username: 'user').login(password: 'secret')}.must_raise(RuntimeError)
       _(error.message).must_equal('a browser was wanted')
     end
+
+    def account_logging_in(**args)
+      steps = []
+      page = Object.new
+      page.define_singleton_method(:attempt){|&block| block.call}
+      page.define_singleton_method(:element_present?){|_how, _what| true}
+      button = Object.new
+      button.define_singleton_method(:click){steps << :click}
+      account = WebAccount.new(login_page_url: 'https://given.example/login', username: 'user', password: 'secret', **args)
+      account.instance_variable_set(:@driver, page)
+      account.define_singleton_method(:get_login_page){steps << :get_login_page}
+      account.define_singleton_method(:enter_username){|_username| steps << :enter_username}
+      account.define_singleton_method(:enter_password){|_password| steps << :enter_password}
+      account.define_singleton_method(:wait_until_settled){steps << :wait_until_settled}
+      account.define_singleton_method(:login_page_submit_button){button}
+      [account, steps]
+    end
+
+    it "waits for the page to settle between entering the password and submitting" do
+      account, steps = account_logging_in
+      account.login
+      _(steps).must_equal([:get_login_page, :enter_username, :enter_password, :wait_until_settled, :click])
+    end
+
+    it "doesn't wait where settle_timeout is 0" do
+      account, steps = account_logging_in(settle_timeout: 0)
+      account.login
+      _(steps).must_equal([:get_login_page, :enter_username, :enter_password, :click])
+    end
+  end
+
+  describe "#frameworks" do
+    it "is every framework WebAccount knows of by default" do
+      _(WebAccount.new.frameworks).must_equal([WebAccount::Framework::Angular])
+    end
+
+    it "is the frameworks given" do
+      _(WebAccount.new(frameworks: []).frameworks).must_equal([])
+    end
+
+    it "is the frameworks set" do
+      account = WebAccount.new
+      account.frameworks = []
+      _(account.frameworks).must_equal([])
+    end
+  end
+
+  describe "#fallback" do
+    it "is the DOM, with a quiet period of half a second, by default" do
+      fallback = WebAccount.new.fallback
+      _(fallback).must_be_instance_of(WebAccount::Framework::DOM)
+      _(fallback.quiet_period).must_equal(0.5)
+    end
+
+    it "is a DOM of its own for each account" do
+      _(WebAccount.new.fallback).wont_be_same_as(WebAccount.new.fallback)
+    end
+
+    it "is the fallback given, or none" do
+      _(WebAccount.new(fallback: nil).fallback).must_be_nil
+    end
+
+    it "is the fallback set" do
+      account = WebAccount.new
+      account.fallback = nil
+      _(account.fallback).must_be_nil
+    end
+  end
+
+  describe "#settle_timeout" do
+    it "is 2 seconds by default" do
+      _(WebAccount.new.settle_timeout).must_equal(2)
+    end
+
+    it "is the timeout given" do
+      _(WebAccount.new(settle_timeout: 5).settle_timeout).must_equal(5)
+    end
+
+    it "is the timeout set" do
+      account = WebAccount.new
+      account.settle_timeout = 0
+      _(account.settle_timeout).must_equal(0)
+    end
+  end
+
+  describe "#wait_until_settled" do
+    def javascript_error
+      Selenium::WebDriver::Error::JavascriptError.new('the page changed')
+    end
+
+    def answer(answers)
+      result = answers.length > 1 ? answers.shift : answers.first
+      result.is_a?(Exception) ? raise(result) : result
+    end
+
+    def page(ready_states)
+      test = self
+      page = Object.new
+      page.define_singleton_method(:execute_script) do |script|
+        raise "unexpected script: #{script}" unless script == 'return document.readyState;'
+        test.answer(ready_states)
+      end
+      page
+    end
+
+    def framework(present: [true], settled: [true])
+      test = self
+      framework = Object.new
+      framework.define_singleton_method(:present?){|_driver| (@presence_asked = (@presence_asked || 0) + 1); test.answer(present)}
+      framework.define_singleton_method(:settled?){|_driver| (@asked = (@asked || 0) + 1); test.answer(settled)}
+      framework.define_singleton_method(:presence_asked){@presence_asked}
+      framework.define_singleton_method(:asked){@asked}
+      framework
+    end
+
+    def account(page:, frameworks: [], fallback: nil, settle_timeout: 2)
+      account = WebAccount.new(frameworks: frameworks, fallback: fallback, settle_timeout: settle_timeout)
+      account.instance_variable_set(:@driver, page)
+      account
+    end
+
+    it "is true where the page has loaded and there's nothing to ask" do
+      _(account(page: page(['complete'])).wait_until_settled).must_equal(true)
+    end
+
+    it "waits for the page to load" do
+      _(account(page: page(['loading', 'interactive', 'complete'])).wait_until_settled).must_equal(true)
+    end
+
+    it "waits for a framework on the page to settle" do
+      angular = framework(settled: [false, false, true])
+      _(account(page: page(['complete']), frameworks: [angular]).wait_until_settled).must_equal(true)
+      _(angular.asked).must_equal(3)
+    end
+
+    it "asks the framework on the page, not the fallback" do
+      angular = framework
+      dom = framework
+      account(page: page(['complete']), frameworks: [angular], fallback: dom).wait_until_settled
+      _(angular.asked).must_equal(1)
+      _(dom.asked).must_be_nil
+    end
+
+    it "asks the fallback where no framework is on the page" do
+      angular = framework(present: [false])
+      dom = framework(settled: [false, true])
+      _(account(page: page(['complete']), frameworks: [angular], fallback: dom).wait_until_settled).must_equal(true)
+      _(angular.asked).must_be_nil
+      _(dom.asked).must_equal(2)
+    end
+
+    it "asks which framework is on the page once" do
+      angular = framework(settled: [false, false, true])
+      account(page: page(['complete']), frameworks: [angular]).wait_until_settled
+      _(angular.presence_asked).must_equal(1)
+    end
+
+    it "asks the fallback where asking which framework is on the page raises a JavaScript error" do
+      angular = framework(present: [javascript_error])
+      dom = framework
+      _(account(page: page(['complete']), frameworks: [angular], fallback: dom).wait_until_settled).must_equal(true)
+      _(dom.asked).must_equal(1)
+    end
+
+    it "takes a JavaScript error while waiting to mean not yet settled" do
+      angular = framework(settled: [javascript_error, true])
+      _(account(page: page([javascript_error, 'complete']), frameworks: [angular]).wait_until_settled).must_equal(true)
+      _(angular.asked).must_equal(2)
+    end
+
+    it "is false, rather than raising, and says so, where the page doesn't settle in time" do
+      busy = framework(settled: [false])
+      _{_(account(page: page(['complete']), frameworks: [busy]).wait_until_settled(timeout: 0.3)).must_equal(false)}.must_output(nil, "The page didn't settle within 0.3s.\n")
+    end
+
+    it "waits settle_timeout by default, loading and settling together" do
+      busy = framework(settled: [false])
+      started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      _{account(page: page(['loading', 'loading', 'complete']), frameworks: [busy], settle_timeout: 0.4).wait_until_settled}.must_output(nil, "The page didn't settle within 0.4s.\n")
+      _(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at).must_be(:<, 0.7)
+    end
   end
 
   describe "#login_page" do
