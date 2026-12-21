@@ -1,3 +1,1 @@
 # TODO
-
-1. WebAccount: - driver_options:, driver_options=. Given, it replaces the options built from profile_directory, download_directory, headless, and user_agent, which are then ignored. + browser_arguments: and browser_preferences:, each added to the options WebAccount builds, with setters which raise BrowserStarted once the browser has started, and ArgumentError for a browser WebAccount builds no options for. default_driver_options stays, for a sub-class.

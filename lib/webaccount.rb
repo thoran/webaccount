@@ -55,7 +55,6 @@ class WebAccount
   end
   alias_method :logoff, :logout
 
-  # The browser is quit whether or not logging out succeeds, so as a failed logout doesn't leave a logged-in browser behind.
   def shutdown
     logout if logged_in?
   ensure
@@ -64,7 +63,6 @@ class WebAccount
     @logged_in = false
   end
 
-  # The window is sized once the browser has started, so as it's the same for every browser, and holds whether or not driver_options are given.
   def driver
     @driver ||= Selenium::WebDriver.for(browser, options: driver_options).tap{|driver| resize_window(driver)}
   end
@@ -125,7 +123,17 @@ class WebAccount
   end
 
   def window_size=(window_size)
-    @window_size = window_size
+    @window_width, @window_height = window_size
+    resize_window(@driver) if @driver
+  end
+
+  def window_width=(window_width)
+    @window_width = window_width
+    resize_window(@driver) if @driver
+  end
+
+  def window_height=(window_height)
+    @window_height = window_height
     resize_window(@driver) if @driver
   end
 
@@ -173,7 +181,7 @@ class WebAccount
     username: nil, password: nil,
     browser: nil, driver_options: nil,
     profile_directory: nil, download_directory: nil,
-    headless: false, window_size: nil, user_agent: nil,
+    headless: false, window_size: nil, window_width: nil, window_height: nil, user_agent: nil,
     login_page_url: nil,
     login_page_username_field_selector: nil, login_page_password_field_selector: nil,
     login_page_submit_button_selector: nil,
@@ -184,7 +192,10 @@ class WebAccount
     @username, @password = username, password
     self.browser, self.driver_options = browser, driver_options
     self.profile_directory, self.download_directory = profile_directory, download_directory
-    self.headless, self.window_size, self.user_agent = headless, window_size, user_agent
+    self.headless, self.user_agent = headless, user_agent
+    self.window_size = window_size
+    self.window_width = window_width if window_width
+    self.window_height = window_height if window_height
     @login_page_url = login_page_url
     @login_page_username_field_selector, @login_page_password_field_selector = login_page_username_field_selector, login_page_password_field_selector
     @login_page_submit_button_selector = login_page_submit_button_selector
@@ -212,7 +223,9 @@ class WebAccount
   end
 
   def resize_window(driver)
-    driver.manage.window.resize_to(*@window_size) if @window_size
+    return unless @window_width || @window_height
+    window = driver.manage.window
+    window.resize_to(@window_width || window.size.width, @window_height || window.size.height)
   end
 
   def default_browser

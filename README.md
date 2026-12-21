@@ -151,7 +151,7 @@ For Chrome and Firefox, WebAccount builds the options itself:
 
 For any other browser, the options are nil, which is Selenium's own default.
 
-`window_size`, a width and a height, sizes the window once the browser has started, for any browser. A site's layout depends on the window's width, and a narrow window, as a headless browser may start with, can get a mobile layout whose selectors differ.
+`window_size`, a width and a height, sizes the window once the browser has started, for any browser. A site's layout depends on the window's width, and a narrow window, as a headless browser may start with, can get a mobile layout whose selectors differ. `window_width` and `window_height` give one dimension each, the window keeping its current size in a dimension not given. Given to `new` together with `window_size`, they win over it; set afterwards, whichever is set last wins.
 
 `driver_options` replaces all of this, apart from `window_size`. It is passed to `Selenium::WebDriver.for` as `options:`.
 
@@ -162,15 +162,15 @@ For any other browser, the options are nil, which is Selenium's own default.
   MyAccount.new(username: username, password: password, driver_options: options)
 ```
 
-Or in a sub-class, if every instance should be configured the same way:
+Or in a sub-class, if every instance should be configured the same way. Starting from `super` keeps WebAccount's options for whichever browser is set, nil for one it builds none for:
 
 ```ruby
   class MyAccount < WebAccount
     private
 
     def default_driver_options
-      default_chrome_options.tap do |options|
-        options.add_argument('--lang=en-AU')
+      super.tap do |options|
+        options.add_argument('--lang=en-AU') if browser == :chrome
       end
     end
   end
@@ -178,7 +178,7 @@ Or in a sub-class, if every instance should be configured the same way:
 
 ### Setting browser options after construction
 
-Each of `browser`, `driver_options`, `profile_directory`, `download_directory`, `headless`, `window_size`, and `user_agent` has a setter as well as a keyword of `new`. They're read when the browser starts, which is the first time `driver` is called, normally in `login`, or the first time after `shutdown`, so a setter called before then takes effect. Given nil, `download_directory` goes back to `~/Downloads`.
+Each of `browser`, `driver_options`, `profile_directory`, `download_directory`, `headless`, `window_size`, `window_width`, `window_height`, and `user_agent` has a setter as well as a keyword of `new`. They're read when the browser starts, which is the first time `driver` is called, normally in `login`, or the first time after `shutdown`, so a setter called before then takes effect. Given nil, `download_directory` goes back to `~/Downloads`.
 
 ```ruby
   account = MyAccount.new
@@ -188,14 +188,15 @@ Each of `browser`, `driver_options`, `profile_directory`, `download_directory`, 
   account.profile_directory = '~/.my_account/profile'
   account.download_directory = '~/statements'
   account.headless = true
-  account.window_size = [1280, 800]
+  account.window_width = 1280
+  account.window_height = 800
   account.user_agent = user_agent
   account.login
 ```
 
 Once the browser has started, until `shutdown`:
 
-- `window_size=` resizes the running browser's window, as any browser can be resized at any time.
+- `window_size=`, `window_width=`, and `window_height=` resize the running browser's window, as any browser can be resized at any time.
 - `browser=`, `driver_options=`, `profile_directory=`, `download_directory=`, `headless=`, and `user_agent=` raise `WebAccount::BrowserStarted`, naming the option, since each is fixed when the browser launches, and changing it would mean starting another browser.
 
 ### Timeouts

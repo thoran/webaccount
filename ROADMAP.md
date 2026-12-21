@@ -1,6 +1,6 @@
 # Roadmap
 
-Jobs decided upon are in TODO, and what is undecided goes in PROPOSED.md, which has nothing yet.
+Jobs decided upon go in TODO, and what is undecided in PROPOSED.md. Neither has any yet.
 
 ## 1.0
 

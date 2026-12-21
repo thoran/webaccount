@@ -92,6 +92,61 @@ describe WebAccount do
       end
     end
 
+    def browser_with_window(size: [800, 600])
+      window = Object.new
+      window.instance_variable_set(:@size, size)
+      window.define_singleton_method(:resize_to){|width, height| @size = [width, height]}
+      window.define_singleton_method(:size){Selenium::WebDriver::Dimension.new(*@size)}
+      window.define_singleton_method(:dimensions){@size}
+      manage = Object.new
+      manage.define_singleton_method(:window){window}
+      browser = Object.new
+      browser.define_singleton_method(:manage){manage}
+      [browser, window]
+    end
+
+    def started(account, browser)
+      account.instance_variable_set(:@driver, browser)
+      account.send(:resize_window, browser)
+    end
+
+    it "size the window by width and height given apart" do
+      browser, window = browser_with_window
+      started(WebAccount.new(window_width: 1280, window_height: 1024), browser)
+      _(window.dimensions).must_equal([1280, 1024])
+    end
+
+    it "keep the window's current size in a dimension not given" do
+      browser, window = browser_with_window(size: [800, 600])
+      started(WebAccount.new(window_width: 1280), browser)
+      _(window.dimensions).must_equal([1280, 600])
+    end
+
+    it "take a width or height given to new over the window size" do
+      browser, window = browser_with_window
+      started(WebAccount.new(window_size: [1280, 800], window_height: 1024), browser)
+      _(window.dimensions).must_equal([1280, 1024])
+    end
+
+    it "take whichever window setting is set last" do
+      browser, window = browser_with_window
+      account = WebAccount.new
+      account.window_height = 1024
+      account.window_size = [1280, 800]
+      started(account, browser)
+      _(window.dimensions).must_equal([1280, 800])
+      account.window_width = 1024
+      _(window.dimensions).must_equal([1024, 800])
+    end
+
+    it "resize the window of a browser already started by height alone" do
+      browser, window = browser_with_window(size: [800, 600])
+      account = WebAccount.new
+      account.instance_variable_set(:@driver, browser)
+      account.window_height = 1024
+      _(window.dimensions).must_equal([800, 1024])
+    end
+
     it "resize the window of a browser already started" do
       window = Object.new
       window.define_singleton_method(:resize_to){|width, height| @size = [width, height]}

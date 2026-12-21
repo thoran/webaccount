@@ -2,6 +2,19 @@
 
 ## 20261221
 
+0.16.0: + WebAccount's window_width:, + window_height:, which size the window a dimension at a time, beside window_size:.
+
+1. ~ WebAccount#initialize: + window_width:, window_height:, which win over window_size:.
+2. + WebAccount#window_width=, + #window_height=: Each sets one dimension, and resizes a browser already started.
+3. ~ WebAccount#window_size=: Sets the width and the height.
+4. ~ WebAccount#resize_window: A dimension not given is kept at the window's current size.
+5. ~ WebAccount#shutdown, #driver: - their comments, which said what the code does.
+6. ~ test/webaccount_test.rb: + tests for window_width and window_height.
+7. ~ README.md: Driver options gives window_width and window_height, and its sub-class example starts from super, rather than from Chrome's options whatever the browser. Setting browser options after construction lists window_width and window_height.
+8. ~ TODO: - the job of replacing driver_options, which stays.
+9. ~ ROADMAP.md: The opening says TODO has nothing yet.
+10. ~ VERSION: /0.15.0/0.16.0/
+
 0.15.0: ~ WebAccount#shutdown: Forgets the browser it quits, so as the browser options can be set again and the instance can start afresh.
 
 1. ~ WebAccount#shutdown: Quits the browser only where one has started, then forgets it and leaves the account logged out, even where logging out fails. The browser options can be set again, and #driver starts a new browser.
