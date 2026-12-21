@@ -66,6 +66,92 @@ describe WebAccount do
     end
   end
 
+  describe "browser options" do
+    it "are set before the browser starts, and are what it is made with" do
+      with_driver_factory do |stand_in, calls|
+        account = WebAccount.new
+        account.browser = 'Firefox'
+        account.driver_options = :options
+        account.driver
+        _(calls).must_equal([[:firefox, :options]])
+      end
+    end
+
+    it "size the window once the browser has started" do
+      with_driver_factory do |stand_in, calls|
+        window = Object.new
+        window.define_singleton_method(:resize_to){|width, height| @size = [width, height]}
+        window.define_singleton_method(:size){@size}
+        manage = Object.new
+        manage.define_singleton_method(:window){window}
+        stand_in.define_singleton_method(:manage){manage}
+        account = WebAccount.new
+        account.window_size = [1280, 800]
+        account.driver
+        _(window.size).must_equal([1280, 800])
+      end
+    end
+
+    it "resize the window of a browser already started" do
+      window = Object.new
+      window.define_singleton_method(:resize_to){|width, height| @size = [width, height]}
+      window.define_singleton_method(:size){@size}
+      manage = Object.new
+      manage.define_singleton_method(:window){window}
+      browser = Object.new
+      browser.define_singleton_method(:manage){manage}
+      account = WebAccount.new(window_size: [800, 600])
+      account.instance_variable_set(:@driver, browser)
+      account.window_size = [1280, 800]
+      _(window.size).must_equal([1280, 800])
+    end
+
+    it "go into the options built for the browser" do
+      account = WebAccount.new
+      account.profile_directory = '~/profile'
+      account.headless = true
+      account.user_agent = 'Agent'
+      arguments = account.send(:default_chrome_options).args
+      _(arguments).must_include("--user-data-dir=#{File.expand_path('~/profile')}")
+      _(arguments).must_include('--headless=new')
+      _(arguments).must_include('--user-agent=Agent')
+    end
+
+    it "expand the download directory" do
+      account = WebAccount.new
+      account.download_directory = '~/statements'
+      _(account.download_directory).must_equal(File.expand_path('~/statements'))
+    end
+
+    it "fall back to the default download directory where given nil" do
+      account = WebAccount.new(download_directory: '~/statements')
+      account.download_directory = nil
+      _(account.download_directory).must_equal(File.expand_path('~/Downloads'))
+    end
+
+    {
+      browser: :firefox,
+      driver_options: :options,
+      profile_directory: '~/profile',
+      download_directory: '~/statements',
+      headless: true,
+      user_agent: 'Agent',
+    }.each do |option, value|
+      it "raise BrowserStarted, naming #{option}, once the browser has started, leaving #{option} as it was" do
+        account = WebAccount.new(
+          browser: :chrome, driver_options: :initial,
+          profile_directory: '~/initial', download_directory: '~/initial',
+          headless: false, window_size: [800, 600], user_agent: 'Initial'
+        )
+        account.instance_variable_set(:@driver, Object.new)
+        before = account.instance_variable_get(:"@#{option}")
+        error = _{account.public_send(:"#{option}=", value)}.must_raise(WebAccount::BrowserStarted)
+        _(error.message).must_equal("#{option} can't be set once the browser has started.")
+        _(account.instance_variable_get(:"@#{option}")).must_equal(before)
+      end
+    end
+  end
+
   describe "#shutdown" do
     def account_with_browser(logged_in:)
       browser = Object.new

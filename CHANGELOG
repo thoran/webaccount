@@ -1,5 +1,20 @@
 # webaccount/CHANGELOG
 
+## 20261221
+
+0.14.0: The browser options have setters, so as they can be set after construction, the window size at any time, and the rest until the browser has started.
+
+1. + WebAccount#browser=, + #driver_options=, + #profile_directory=, + #download_directory=, + #headless=, + #user_agent=: Each raises WebAccount::BrowserStarted once the browser has started, since each is fixed when the browser launches. The two directories are expanded, as #initialize did, and a nil download directory goes back to the default.
+2. + WebAccount#window_size=: Resizes the window of a browser already started.
+3. + WebAccount::BrowserStarted
+4. + WebAccount#raise_if_started, + #resize_window, + #default_download_directory
+5. ~ WebAccount#driver: Sizes the window with #resize_window.
+6. ~ WebAccount#initialize: Sets the browser options through their setters. Its download_directory: defaults to nil, which is #default_download_directory. Moved among the private methods.
+7. ~ test/webaccount_test.rb: + tests for the browser option setters.
+8. ~ README.md: + Setting browser options after construction.
+9. ~ VERSION: /0.13.1/0.14.0/
+
+
 ## 20261213
 
 0.13.1: ~ CHANGELOG: + entries for 0.0.0 to 0.2.5, and 0.3.1's items.

@@ -170,6 +170,26 @@ Or in a sub-class, if every instance should be configured the same way:
   end
 ```
 
+### Setting browser options after construction
+
+Each of `browser`, `driver_options`, `profile_directory`, `download_directory`, `headless`, `window_size`, and `user_agent` has a setter as well as a keyword of `new`. They're read when the browser starts, which is the first time `driver` is called, normally in `login`, so a setter called before then takes effect. Given nil, `download_directory` goes back to `~/Downloads`.
+```ruby
+  account = MyAccount.new
+  account.username = username
+  account.password = password
+  account.browser = :firefox
+  account.profile_directory = '~/.my_account/profile'
+  account.download_directory = '~/statements'
+  account.headless = true
+  account.window_size = [1280, 800]
+  account.user_agent = user_agent
+  account.login
+```
+Once the browser has started:
+
+- `window_size=` resizes the running browser's window, as any browser can be resized at any time.
+- `browser=`, `driver_options=`, `profile_directory=`, `download_directory=`, `headless=`, and `user_agent=` raise `WebAccount::BrowserStarted`, naming the option, since each is fixed when the browser launches, and changing it would mean starting another browser.
+
 ### Timeouts
 
 There are three, each overridable in a sub-class:

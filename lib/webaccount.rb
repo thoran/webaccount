@@ -19,37 +19,14 @@ class WebAccount
 
   FRAMEWORKS = [Framework::Angular]
 
+  class BrowserStarted < RuntimeError; end
+
   attr_accessor :username
   attr_accessor :password
   attr_accessor :frameworks
   attr_accessor :fallback
   attr_accessor :settle_timeout
   attr_reader :download_directory
-
-  def initialize(
-    username: nil, password: nil,
-    browser: nil, driver_options: nil,
-    profile_directory: nil, download_directory: File.join('~', 'Downloads'),
-    headless: false, window_size: nil, user_agent: nil,
-    login_page_url: nil,
-    login_page_username_field_selector: nil, login_page_password_field_selector: nil,
-    login_page_submit_button_selector: nil,
-    logout_button_selector: nil,
-    logged_out_selector: nil,
-    frameworks: FRAMEWORKS, fallback: Framework::DOM.new, settle_timeout: 2
-  )
-    @username, @password = username, password
-    @browser, @driver_options = browser, driver_options
-    @profile_directory = profile_directory && File.expand_path(profile_directory)
-    @download_directory = File.expand_path(download_directory)
-    @headless, @window_size, @user_agent = headless, window_size, user_agent
-    @login_page_url = login_page_url
-    @login_page_username_field_selector, @login_page_password_field_selector = login_page_username_field_selector, login_page_password_field_selector
-    @login_page_submit_button_selector = login_page_submit_button_selector
-    @logout_button_selector = logout_button_selector
-    @logged_out_selector = logged_out_selector
-    @frameworks, @fallback, @settle_timeout = frameworks, fallback, settle_timeout
-  end
 
   def login(username: nil, password: nil)
     @logged_in = false
@@ -87,9 +64,7 @@ class WebAccount
 
   # The window is sized once the browser has started, so as it's the same for every browser, and holds whether or not driver_options are given.
   def driver
-    @driver ||= Selenium::WebDriver.for(browser, options: driver_options).tap do |driver|
-      driver.manage.window.resize_to(*@window_size) if @window_size
-    end
+    @driver ||= Selenium::WebDriver.for(browser, options: driver_options).tap{|driver| resize_window(driver)}
   end
 
   # Gives up after the timeout rather than raising, since a page which keeps polling may never settle.
@@ -118,6 +93,43 @@ class WebAccount
 
   def still_logged_in?
     @logged_in = driver.element_present?(logout_button_selector.keys.first, logout_button_selector.values.first)
+  end
+
+  # browser options
+
+  def browser=(browser)
+    raise_if_started(:browser)
+    @browser = browser
+  end
+
+  def driver_options=(driver_options)
+    raise_if_started(:driver_options)
+    @driver_options = driver_options
+  end
+
+  def profile_directory=(profile_directory)
+    raise_if_started(:profile_directory)
+    @profile_directory = profile_directory && File.expand_path(profile_directory)
+  end
+
+  def download_directory=(download_directory)
+    raise_if_started(:download_directory)
+    @download_directory = File.expand_path(download_directory || default_download_directory)
+  end
+
+  def headless=(headless)
+    raise_if_started(:headless)
+    @headless = headless
+  end
+
+  def window_size=(window_size)
+    @window_size = window_size
+    resize_window(@driver) if @driver
+  end
+
+  def user_agent=(user_agent)
+    raise_if_started(:user_agent)
+    @user_agent = user_agent
   end
 
   # page selectors
@@ -155,6 +167,30 @@ class WebAccount
 
   private
 
+  def initialize(
+    username: nil, password: nil,
+    browser: nil, driver_options: nil,
+    profile_directory: nil, download_directory: nil,
+    headless: false, window_size: nil, user_agent: nil,
+    login_page_url: nil,
+    login_page_username_field_selector: nil, login_page_password_field_selector: nil,
+    login_page_submit_button_selector: nil,
+    logout_button_selector: nil,
+    logged_out_selector: nil,
+    frameworks: FRAMEWORKS, fallback: Framework::DOM.new, settle_timeout: 2
+  )
+    @username, @password = username, password
+    self.browser, self.driver_options = browser, driver_options
+    self.profile_directory, self.download_directory = profile_directory, download_directory
+    self.headless, self.window_size, self.user_agent = headless, window_size, user_agent
+    @login_page_url = login_page_url
+    @login_page_username_field_selector, @login_page_password_field_selector = login_page_username_field_selector, login_page_password_field_selector
+    @login_page_submit_button_selector = login_page_submit_button_selector
+    @logout_button_selector = logout_button_selector
+    @logged_out_selector = logged_out_selector
+    @frameworks, @fallback, @settle_timeout = frameworks, fallback, settle_timeout
+  end
+
   def validate_args(args)
     missing_args = []
     args.each do |arg_name, value|
@@ -168,8 +204,21 @@ class WebAccount
 
   # driver construction
 
+  def raise_if_started(option)
+    return unless @driver
+    raise BrowserStarted, "#{option} can't be set once the browser has started."
+  end
+
+  def resize_window(driver)
+    driver.manage.window.resize_to(*@window_size) if @window_size
+  end
+
   def default_browser
     :chrome
+  end
+
+  def default_download_directory
+    File.join('~', 'Downloads')
   end
 
   def browser
