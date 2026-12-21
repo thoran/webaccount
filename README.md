@@ -1,42 +1,38 @@
-# WebAccount
+# webaccount
+
 
 ## Description
 
 Easily log into web accounts by supplying just a username and password, the URL of the login page, and a few selectors for page elements to a sub-class of WebAccount.
 
+
 ## Installation
 
 Add this line to your application's Gemfile:
+
 ```ruby
 gem 'webaccount'
 ```
+
 And then execute:
+
 ```shell
-$ bundle
+$ bundle install
 ```
+
 Or install it yourself as:
+
 ```shell
 $ gem install webaccount
 ```
+
 
 ## Usage
 
 ### Instantiation
 
-#### 1. With implicit defaults
-```ruby
-  require 'webaccount'
+#### 1. With WebAccount's defaults
 
-  class MyAccount < WebAccount; end
-
-  MyAccount.new(username: username, password: password)
-  # => #<MyAccount @username=username, @password=password, @login_page_url=nil,
-  # @login_page_password_field_selector=nil, @login_page_username_field_selector=nil,
-  # @login_page_submit_button_selector=nil,
-  # @logout_button_selector=nil, @logged_out_selector=nil>
-```
-
-#### 2. With explicit defaults, then in the comment the ultimate defaults if those values remain nil
 ```ruby
   require 'webaccount'
 
@@ -55,7 +51,8 @@ $ gem install webaccount
   # => #<MyAccount @username=username, @password=password...>
 ```
 
-#### 3. With supplied values
+#### 2. With supplied values
+
 ```ruby
   require 'webaccount'
 
@@ -75,12 +72,14 @@ $ gem install webaccount
 ```
 
 WebAccount reads a sub-class's `PAGE_SELECTORS` itself, so the sub-class needn't override `initialize`. Each key is also a keyword of `new`, and has a setter, either of which wins over the sub-class's value:
+
 ```ruby
   MyAccount.new(username: username, password: password, login_page_url: 'https://test.mysite.com/login')
 
   my_account = MyAccount.new(username: username, password: password)
   my_account.login_page_url = 'https://test.mysite.com/login'
 ```
+
 `login` raises `ArgumentError` before starting the browser, naming whichever of the login page URL, the username and the password are missing. `logout` likewise names a missing logged-out selector.
 
 ### Where each page selector comes from
@@ -94,9 +93,10 @@ WebAccount's `PAGE_SELECTORS` holds the defaults for the four selectors on the l
 
 So a sub-class can give its values at any of three levels, from the coarsest to the finest.
 
-`PAGE_SELECTORS`, for values which are fixed, as in 2 and 3 above.
+`PAGE_SELECTORS`, for values which are fixed, as in 1 and 2 above.
 
 `page_selectors`, for a set of values which has to be worked out, or which differs from a parent's. Overriding it replaces `PAGE_SELECTORS` for every reader, and a sub-class of a sub-class can keep its parent's values and change some:
+
 ```ruby
   class MyBusinessAccount < MyAccount
     private
@@ -108,6 +108,7 @@ So a sub-class can give its values at any of three levels, from the coarsest to 
 ```
 
 A single reader, for one value which has to be worked out. Starting with `super ||` keeps the keyword winning:
+
 ```ruby
   class MyAccount < WebAccount
     PAGE_SELECTORS = {...}
@@ -121,6 +122,7 @@ A single reader, for one value which has to be worked out. Starting with `super 
 ### Choosing a browser
 
 `browser` is passed to `Selenium::WebDriver.for`, so it accepts whatever Selenium does: `:chrome`, `:firefox`, `:safari`, `:edge`, `:ie`. It defaults to `:chrome`, and a String or a capitalised Symbol is fine.
+
 ```ruby
   MyAccount.new(username: username, password: password, browser: :firefox)
 ```
@@ -146,18 +148,22 @@ For Chrome and Firefox, WebAccount builds the options itself:
     window_size: [1280, 800]
   )
 ```
+
 For any other browser, the options are nil, which is Selenium's own default.
 
 `window_size`, a width and a height, sizes the window once the browser has started, for any browser. A site's layout depends on the window's width, and a narrow window, as a headless browser may start with, can get a mobile layout whose selectors differ.
 
 `driver_options` replaces all of this, apart from `window_size`. It is passed to `Selenium::WebDriver.for` as `options:`.
+
 ```ruby
   options = Selenium::WebDriver::Chrome::Options.new
   options.add_argument('--lang=en-AU')
 
   MyAccount.new(username: username, password: password, driver_options: options)
 ```
+
 Or in a sub-class, if every instance should be configured the same way:
+
 ```ruby
   class MyAccount < WebAccount
     private
@@ -172,7 +178,8 @@ Or in a sub-class, if every instance should be configured the same way:
 
 ### Setting browser options after construction
 
-Each of `browser`, `driver_options`, `profile_directory`, `download_directory`, `headless`, `window_size`, and `user_agent` has a setter as well as a keyword of `new`. They're read when the browser starts, which is the first time `driver` is called, normally in `login`, so a setter called before then takes effect. Given nil, `download_directory` goes back to `~/Downloads`.
+Each of `browser`, `driver_options`, `profile_directory`, `download_directory`, `headless`, `window_size`, and `user_agent` has a setter as well as a keyword of `new`. They're read when the browser starts, which is the first time `driver` is called, normally in `login`, or the first time after `shutdown`, so a setter called before then takes effect. Given nil, `download_directory` goes back to `~/Downloads`.
+
 ```ruby
   account = MyAccount.new
   account.username = username
@@ -185,7 +192,8 @@ Each of `browser`, `driver_options`, `profile_directory`, `download_directory`, 
   account.user_agent = user_agent
   account.login
 ```
-Once the browser has started:
+
+Once the browser has started, until `shutdown`:
 
 - `window_size=` resizes the running browser's window, as any browser can be resized at any time.
 - `browser=`, `driver_options=`, `profile_directory=`, `download_directory=`, `headless=`, and `user_agent=` raise `WebAccount::BrowserStarted`, naming the option, since each is fixed when the browser launches, and changing it would mean starting another browser.
@@ -213,6 +221,7 @@ How long `login` waits for the page to settle is `settle_timeout`, a keyword, un
 ```
 
 ### Logging in, out, and shutting down
+
 ```ruby
   require 'webaccount'
 
@@ -224,6 +233,8 @@ How long `login` waits for the page to settle is `settle_timeout`, a keyword, un
   my_account.shutdown # If necessary it logs out, and then, even if logging out fails, kills the selenium session.
 ```
 
+After `shutdown`, the account is logged out and has no browser, so the browser options can be set again, and the next `login` starts a new browser with them. Where no browser has started, `shutdown` starts none.
+
 ### Waiting for the page to settle
 
 `login` waits, between entering the password and submitting it, for the page to settle. First the document has to have loaded. Then the first framework in `frameworks` which is on the page has to say it has nothing left to do, or, where none is, `fallback` has to. It waits up to `settle_timeout`, 2 seconds by default, for both together, and submits whether or not the page has settled by then, since a page which keeps polling may never settle, warning where it hasn't.
@@ -231,19 +242,24 @@ How long `login` waits for the page to settle is `settle_timeout`, a keyword, un
 `frameworks` defaults to `WebAccount::FRAMEWORKS`, every framework WebAccount knows of, which is `WebAccount::Framework::Angular`. Angular is on a page where it offers its testabilities, as an app bootstrapped from a module does, and a standalone one does with `provideProtractorTestingSupport()`.
 
 `fallback` defaults to a `WebAccount::Framework::DOM`, which is on every page, and has settled once nothing on the page has changed for its `quiet_period`, half a second by default. It watches for changes from when it's first asked, so it waits at least the quiet period.
+
 ```ruby
   MyAccount.new(username: username, password: password, settle_timeout: 5)
   MyAccount.new(username: username, password: password, fallback: WebAccount::Framework::DOM.new(quiet_period: 1))
   MyAccount.new(username: username, password: password, frameworks: [], fallback: nil) # Waits for the document alone.
   MyAccount.new(username: username, password: password, settle_timeout: 0) # Doesn't wait.
 ```
+
 A framework is any object answering `present?(driver)` and `settled?(driver)`, so one WebAccount doesn't have can be given alongside, or as the fallback:
+
 ```ruby
   MyAccount.new(username: username, password: password, frameworks: WebAccount::FRAMEWORKS + [MyFramework])
 ```
+
 A JavaScript error while waiting, as where the page changes under a check, counts as not yet settled.
 
 `wait_until_settled` waits the same way anywhere else, such as after a click which redraws the page, and says whether the page settled:
+
 ```ruby
   my_account.wait_until_settled # => true
   my_account.wait_until_settled(timeout: 10)
@@ -252,6 +268,7 @@ A JavaScript error while waiting, as where the page changes under a check, count
 ### Driving the browser once logged in
 
 `driver` is the logged-in browser, a `Selenium::WebDriver::Driver`, for whatever WebAccount doesn't do itself: fetching pages behind the login, reading them, or taking screenshots of them.
+
 ```ruby
   my_account = MyAccount.new(username: username, password: password)
   my_account.login
@@ -262,12 +279,14 @@ A JavaScript error while waiting, as where the page changes under a check, count
 ```
 
 `still_logged_in?` says whether the page now showing still has the logout button, at once rather than after waiting, so that something moving from page to page can tell when the session has ended, and log in again:
+
 ```ruby
   my_account.driver.get(url)
   my_account.login unless my_account.still_logged_in?
 ```
 
 ### Overriding the login method to customise logins
+
 ```ruby
   require 'webaccount'
 
@@ -281,6 +300,7 @@ A JavaScript error while waiting, as where the page changes under a check, count
 ### Create new methods for selection and navigation
 
 Prefer `find` over `driver.find_element`: it waits up to `default_find_timeout` for the element, whereas `driver.find_element` raises the moment the element isn't there.
+
 ```ruby
   require 'webaccount'
 
@@ -302,6 +322,7 @@ Prefer `find` over `driver.find_element`: it waits up to `default_find_timeout` 
 ### Waiting for downloads
 
 `wait_for_download` returns the name of the newest file with the given extension (`csv` by default) to appear in `download_directory` since the time given. It waits up to `default_download_timeout` for one, and raises `Selenium::WebDriver::Error::TimeoutError` if none appears. A file only counts once the browser has finished it. Chrome writes `<name>.crdownload` and renames it when it's done. Firefox creates an empty `<name>` straight away and writes into `<stem>.<random>.<extensions>.part` beside it, where the stem is the name up to its first dot.
+
 ```ruby
   class MyAccount < WebAccount
     def download_statement
@@ -326,12 +347,14 @@ These are private, for use in a sub-class:
 
 ### Diagnosing a page
 
-`page_outline`, `login_page_selectors` and `watch_elements` are for finding out what a page has, such as after a site changes its login page. They're in `WebAccount::Diagnostics`, which `require 'webaccount'` doesn't add to the driver. `require 'webaccount-diagnostics'` requires WebAccount and adds them to every driver:
+`page_outline`, `login_page_selectors`, and `watch_elements` are for finding out what a page has, such as after a site changes its login page. They're in `WebAccount::Diagnostics`, which `require 'webaccount'` doesn't add to the driver. `require 'webaccount-diagnostics'` requires WebAccount and adds them to every driver:
+
 ```ruby
   require 'webaccount-diagnostics'
 ```
 
 Or, to add them to one driver alone:
+
 ```ruby
   require 'webaccount'
 
@@ -339,6 +362,7 @@ Or, to add them to one driver alone:
 ```
 
 `page_outline` describes the page showing: its path, and its inputs, buttons, displayed alerts and iframes. It gives each input's type, name, id and autocomplete, never what's in it; each button's type, name, id, class and text; and each iframe's host alone. An alert is an element with the alert role, or whose class names an error or a toast.
+
 ```ruby
   require 'webaccount-diagnostics'
 
@@ -355,6 +379,7 @@ Or, to add them to one driver alone:
 ```
 
 `login_page_selectors`, on a login page, gives the values of a sub-class's `PAGE_SELECTORS` which the page can show: its URL, without the query or fragment, and the selectors of the username and password fields and the submit button.
+
 ```ruby
   my_account.driver.get('https://mysite.com/login')
   my_account.driver.login_page_selectors
@@ -375,12 +400,14 @@ Each field is looked for among those displayed:
 Its selector is the first which picks it out alone among the inputs and buttons, displayed or not: by id, then name, then autocomplete, then type, then a button's text. A value is nil where the page has none. Where several are as likely, or nothing picks out the one, the value is the candidates' outlines, each with its tag, to choose from.
 
 `watch_elements` looks at the elements named, each by a selector, every `interval` (0.1 s by default) for the seconds given. It yields the seconds elapsed, the name and the element's state, first for each element and then each time that changes, and returns the last states. A state says whether the element is present, displayed and enabled, and gives its class and aria-disabled; or says that it went stale while being looked at.
+
 ```ruby
   selectors = {submit: {css: 'button[type="submit"]'}, form: {css: 'form'}}
   my_account.driver.watch_elements(selectors, seconds: 8) do |elapsed, name, state|
     puts "#{elapsed.round(2)} #{name}: #{state}"
   end
 ```
+
 
 ## Contributing
 

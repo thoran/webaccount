@@ -59,7 +59,9 @@ class WebAccount
   def shutdown
     logout if logged_in?
   ensure
-    driver.quit
+    @driver&.quit
+    @driver = nil
+    @logged_in = false
   end
 
   # The window is sized once the browser has started, so as it's the same for every browser, and holds whether or not driver_options are given.

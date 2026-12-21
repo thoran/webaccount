@@ -184,6 +184,30 @@ describe WebAccount do
       account.shutdown
       _(browser.quit?).must_equal(true)
     end
+
+    it "leaves the account logged out even where logging out fails" do
+      account, _browser = account_with_browser(logged_in: true)
+      account.define_singleton_method(:logout){raise Selenium::WebDriver::Error::TimeoutError}
+      _{account.shutdown}.must_raise(Selenium::WebDriver::Error::TimeoutError)
+      _(account.logged_in?).must_equal(false)
+    end
+
+    it "starts no browser where none has started" do
+      with_driver_factory do |stand_in, calls|
+        WebAccount.new.shutdown
+        _(calls).must_be_empty
+      end
+    end
+
+    it "lets the browser options be set again, and the next browser start afresh with them" do
+      account, _browser = account_with_browser(logged_in: false)
+      account.shutdown
+      account.browser = :firefox
+      with_driver_factory do |stand_in, calls|
+        _(account.driver).must_be_same_as(stand_in)
+        _(calls.map(&:first)).must_equal([:firefox])
+      end
+    end
   end
 
   describe "#still_logged_in?" do
