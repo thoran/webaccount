@@ -433,6 +433,44 @@ describe WebAccount do
     end
   end
 
+  describe "#logon" do
+    it "runs a sub-class's login, passing on the keywords and giving what it gives" do
+      account_class = Class.new(WebAccount) do
+        def login(username: nil, password: nil)
+          [:sub_class_login, username, password]
+        end
+      end
+      _(account_class.new.logon(username: 'user', password: 'secret')).must_equal([:sub_class_login, 'user', 'secret'])
+    end
+
+    it "runs a sub-class's login which takes no keywords" do
+      account_class = Class.new(WebAccount) do
+        def login
+          :sub_class_login
+        end
+      end
+      _(account_class.new.logon).must_equal(:sub_class_login)
+    end
+
+    it "runs a sub-class's login which takes a keyword of its own" do
+      account_class = Class.new(WebAccount) do
+        def login(username: nil, password: nil, otp: nil)
+          [:sub_class_login, otp]
+        end
+      end
+      _(account_class.new.logon(otp: '123456')).must_equal([:sub_class_login, '123456'])
+    end
+
+    it "is WebAccount's login where a sub-class has none" do
+      account = WebAccount.new(login_page_url: 'https://given.example/login')
+      account.define_singleton_method(:driver){raise 'a browser was wanted'}
+      error = _{account.logon(username: 'user')}.must_raise(ArgumentError)
+      _(error.message).must_equal('password is missing.')
+      error = _{account.logon(username: 'user', password: 'secret')}.must_raise(RuntimeError)
+      _(error.message).must_equal('a browser was wanted')
+    end
+  end
+
   describe "#frameworks" do
     it "is every framework WebAccount knows of by default" do
       _(WebAccount.new.frameworks).must_equal([WebAccount::Framework::Angular])
@@ -622,6 +660,22 @@ describe WebAccount do
       account = WebAccount.new
       account.define_singleton_method(:logout_button){raise 'the logout button was wanted'}
       error = _{account.logout}.must_raise(ArgumentError)
+      _(error.message).must_equal('logged_out_selector is missing.')
+    end
+  end
+
+  describe "#logoff" do
+    it "runs a sub-class's logout, giving what it gives" do
+      account_class = Class.new(WebAccount) do
+        def logout
+          :sub_class_logout
+        end
+      end
+      _(account_class.new.logoff).must_equal(:sub_class_logout)
+    end
+
+    it "is WebAccount's logout where a sub-class has none" do
+      error = _{WebAccount.new.logoff}.must_raise(ArgumentError)
       _(error.message).must_equal('logged_out_selector is missing.')
     end
   end

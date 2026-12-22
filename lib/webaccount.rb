@@ -44,7 +44,11 @@ class WebAccount
       driver.element_present?(logout_button_selector.keys.first, logout_button_selector.values.first)
     end
   end
-  alias_method :logon, :login
+
+  # Not an alias, which would run this login even where a sub-class has its own.
+  def logon(...)
+    login(...)
+  end
 
   def logout
     validate_args(logged_out_selector: logged_out_selector)
@@ -53,7 +57,10 @@ class WebAccount
       @logged_in = false
     end
   end
-  alias_method :logoff, :logout
+
+  def logoff(...)
+    logout(...)
+  end
 
   def shutdown
     logout if logged_in?

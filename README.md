@@ -298,6 +298,8 @@ A JavaScript error while waiting, as where the page changes under a check, count
   end
 ```
 
+`logon` and `logoff` are other names for `login` and `logout`, and run a sub-class's own where it has them.
+
 ### Create new methods for selection and navigation
 
 Prefer `find` over `driver.find_element`: it waits up to `default_find_timeout` for the element, whereas `driver.find_element` raises the moment the element isn't there.

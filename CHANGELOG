@@ -1,5 +1,15 @@
 # webaccount/CHANGELOG
 
+## 20261222
+
+0.16.1: ~ WebAccount#logon, ~ WebAccount#logoff: Each runs a sub-class's own login or logout, rather than WebAccount's.
+
+1. ~ WebAccount#logon, ~ WebAccount#logoff: Methods which call #login and #logout with whatever they're given, rather than aliases, which stayed bound to WebAccount's own.
+2. ~ test/webaccount_test.rb: + tests for logon and logoff, with and without a sub-class's own login and logout.
+3. ~ README.md: Overriding the login method to customise logins says what logon and logoff run.
+4. ~ VERSION: /0.16.0/0.16.1/
+
+
 ## 20261221
 
 0.16.0: + WebAccount's window_width:, + window_height:, which size the window a dimension at a time, beside window_size:.
